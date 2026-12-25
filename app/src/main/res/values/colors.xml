@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_root">#F1F5F9</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="bg_header">#0F172A</color>
+    <color name="bg_input">#F8FAFC</color>
+    <color name="border_subtle">#CBD5E1</color>
+    <color name="divider">#E2E8F0</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+    <color name="text_on_dark">#F8FAFC</color>
+
+    <color name="brand_emerald">#059669</color>
+    <color name="brand_emerald_soft">#ECFDF5</color>
+    <color name="udhar_red">#DC2626</color>
+    <color name="udhar_red_soft">#FEF2F2</color>
+    <color name="alert_amber">#D97706</color>
+    <color name="alert_amber_soft">#FFFBEB</color>
+    <color name="info_blue">#0284C7</color>
+    <color name="info_blue_soft">#F0F9FF</color>
+</resources>
