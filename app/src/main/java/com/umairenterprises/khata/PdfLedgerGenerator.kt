@@ -109,28 +109,41 @@ object PdfLedgerGenerator {
 
         y = 94f
         // Party info card
-        canvas.drawRect(margin, y, contentRight, y + 54f, boxBg)
-        canvas.drawText("PARTY NAME", margin + 10f, y + 15f, labelPaint)
-        canvas.drawText(summary.party.name, margin + 10f, y + 31f, valuePaint)
+        canvas.drawRect(margin, y, contentRight, y + 58f, boxBg)
+        canvas.drawText("PARTY / CUSTOMER", margin + 10f, y + 15f, labelPaint)
+        val partyTitle = if (summary.party.customerCode.isNotBlank()) {
+            "[${summary.party.customerCode}] ${summary.party.name}"
+        } else {
+            summary.party.name
+        }
+        canvas.drawText(partyTitle, margin + 10f, y + 31f, valuePaint)
         val meta = buildString {
-            if (summary.party.phone.isNotBlank()) append("Ph: ${summary.party.phone}")
-            if (summary.party.area.isNotBlank()) {
+            if (summary.party.area.isNotBlank()) append("Area: ${summary.party.area}")
+            if (summary.party.phone.isNotBlank()) {
                 if (isNotEmpty()) append("  •  ")
-                append(summary.party.area)
+                append("Ph: ${summary.party.phone}")
             }
             if (summary.party.bookingDay in 1..7) {
                 if (isNotEmpty()) append("  •  ")
-                append("Booking: ${KhataConstants.dayName(summary.party.bookingDay)}")
+                append("Booking: ${KhataConstants.dayShort(summary.party.bookingDay)}")
+            }
+            if (summary.party.supplyDay in 1..7) {
+                if (isNotEmpty()) append("  •  ")
+                append("Supply: ${KhataConstants.dayShort(summary.party.supplyDay)}")
+            }
+            if (summary.party.supplyDateMs != null) {
+                if (isNotEmpty()) append("  •  ")
+                append("Date: ${KhataConstants.formatDate(summary.party.supplyDateMs)}")
             }
         }
-        canvas.drawText(meta.ifBlank { "Period: $periodLabel" }, margin + 10f, y + 46f, cellPaint)
+        canvas.drawText(meta.ifBlank { "Period: $periodLabel" }, margin + 10f, y + 48f, cellPaint)
 
         val periodRight = Paint(labelPaint).apply { textAlign = Paint.Align.RIGHT }
         canvas.drawText("PERIOD", contentRight - 10f, y + 15f, periodRight)
         val periodValRight = Paint(cellPaint).apply { textAlign = Paint.Align.RIGHT }
         canvas.drawText(periodLabel, contentRight - 10f, y + 31f, periodValRight)
 
-        y += 66f
+        y += 70f
         // Summary 3 boxes
         val boxW = (contentRight - margin - 16f) / 3f
         val totalDebit = summary.party.openingBalance + summary.totalOrder

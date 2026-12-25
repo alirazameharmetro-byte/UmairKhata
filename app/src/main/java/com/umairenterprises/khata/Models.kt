@@ -8,10 +8,13 @@ import java.util.Locale
 
 data class Party(
     val id: Long = 0,
+    val customerCode: String = "",
     val name: String,
     val phone: String,
     val area: String,
     val bookingDay: Int, // 0 = None, 1 = Mon, 2 = Tue, 3 = Wed, 4 = Thu, 5 = Fri, 6 = Sat, 7 = Sun
+    val supplyDay: Int = 0, // 0 = None, 1 = Mon .. 7 = Sun
+    val supplyDateMs: Long? = null, // Optional next / scheduled supply date
     val openingBalance: Double = 0.0,
     val notes: String = "",
     val createdAt: Long = System.currentTimeMillis()
@@ -34,6 +37,7 @@ data class KhataTransaction(
     val type: String, // TX_ORDER or TX_PAYMENT
     val invoiceNo: String,
     val txDateMs: Long,
+    val supplyDateMs: Long? = null,
     val amount: Double,
     val details: String,
     val paymentMethod: String = "",

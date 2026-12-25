@@ -48,6 +48,10 @@ class AppPrefs(context: Context) {
         get() = prefs.getInt(KEY_NEXT_RCV, 1).coerceAtLeast(1)
         set(value) = prefs.edit().putInt(KEY_NEXT_RCV, value.coerceAtLeast(1)).apply()
 
+    var nextCustomerSeq: Int
+        get() = prefs.getInt(KEY_NEXT_CUST, 1).coerceAtLeast(1)
+        set(value) = prefs.edit().putInt(KEY_NEXT_CUST, value.coerceAtLeast(1)).apply()
+
     fun previewNextInvoiceNo(): String = "INV-%04d".format(nextInvoiceSeq)
     fun consumeInvoiceNo(usedNo: String) {
         if (usedNo == previewNextInvoiceNo()) {
@@ -59,6 +63,13 @@ class AppPrefs(context: Context) {
     fun consumeReceiptNo(usedNo: String) {
         if (usedNo == previewNextReceiptNo()) {
             nextReceiptSeq += 1
+        }
+    }
+
+    fun previewNextCustomerCode(): String = "C-%03d".format(nextCustomerSeq)
+    fun consumeCustomerCode(usedCode: String) {
+        if (usedCode == previewNextCustomerCode()) {
+            nextCustomerSeq += 1
         }
     }
 
@@ -98,6 +109,7 @@ class AppPrefs(context: Context) {
         private const val KEY_REMINDER_TEMPLATE = "reminder_template"
         private const val KEY_NEXT_INV = "next_inv_seq"
         private const val KEY_NEXT_RCV = "next_rcv_seq"
+        private const val KEY_NEXT_CUST = "next_cust_seq"
 
         const val DEFAULT_REMINDER_TEMPLATE =
             "Assalam-o-Alaikum {PARTY}, {BUSINESS} ki taraf se yaad dehani hai ke kal ({DAY}) hamari booking hai. Aapka baqaya payment {BALANCE} hai. Meharbani karke subah payment ready rakhein. Shukriya!"

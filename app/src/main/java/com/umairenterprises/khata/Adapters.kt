@@ -41,12 +41,20 @@ class PartyAdapter(
 
         fun bind(item: PartySummary) {
             val ctx = itemView.context
-            tvName.text = item.party.name
-            val metaParts = mutableListOf<String>()
-            if (item.party.area.isNotBlank()) metaParts.add(item.party.area)
-            if (item.party.bookingDay in 1..7) metaParts.add(KhataConstants.dayShort(item.party.bookingDay))
-            if (item.party.phone.isNotBlank()) metaParts.add(item.party.phone)
-            tvMeta.text = if (metaParts.isEmpty()) "No details" else metaParts.joinToString(" • ")
+            val p = item.party
+            tvName.text = if (p.customerCode.isNotBlank()) "[${p.customerCode}] ${p.name}" else p.name
+            val line1Parts = mutableListOf<String>()
+            if (p.area.isNotBlank()) line1Parts.add(p.area)
+            if (p.phone.isNotBlank()) line1Parts.add(p.phone)
+            val line2Parts = mutableListOf<String>()
+            if (p.bookingDay in 1..7) line2Parts.add("Book: ${KhataConstants.dayShort(p.bookingDay)}")
+            if (p.supplyDay in 1..7) line2Parts.add("Supply: ${KhataConstants.dayShort(p.supplyDay)}")
+            if (p.supplyDateMs != null) line2Parts.add("Date: ${KhataConstants.formatDate(p.supplyDateMs)}")
+            val lines = listOfNotNull(
+                line1Parts.takeIf { it.isNotEmpty() }?.joinToString(" • "),
+                line2Parts.takeIf { it.isNotEmpty() }?.joinToString(" • ")
+            )
+            tvMeta.text = if (lines.isEmpty()) "No details" else lines.joinToString("\n")
 
             tvBal.text = KhataConstants.formatRs(item.balance)
             when {
@@ -110,10 +118,13 @@ class AlertAdapter(
 
         fun bind(item: PartySummary) {
             val ctx = itemView.context
-            tvName.text = item.party.name
+            val p = item.party
+            tvName.text = if (p.customerCode.isNotBlank()) "[${p.customerCode}] ${p.name}" else p.name
             val meta = listOfNotNull(
-                item.party.area.takeIf { it.isNotBlank() },
-                item.party.phone.takeIf { it.isNotBlank() } ?: "No phone"
+                p.area.takeIf { it.isNotBlank() },
+                p.phone.takeIf { it.isNotBlank() } ?: "No phone",
+                p.supplyDay.takeIf { it in 1..7 }?.let { "Supply: ${KhataConstants.dayShort(it)}" },
+                p.supplyDateMs?.let { KhataConstants.formatDate(it) }
             ).joinToString(" • ")
             tvMeta.text = meta
             tvAmt.text = KhataConstants.formatRs(item.balance)

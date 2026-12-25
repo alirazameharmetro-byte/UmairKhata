@@ -60,9 +60,11 @@ object MessageHelper {
         newBalance: Double
     ): String {
         val detailPart = if (tx.details.isNotBlank()) "\nDetails: ${tx.details}" else ""
+        val codePart = if (party.customerCode.isNotBlank()) " (${party.customerCode})" else ""
         return buildString {
             append("*${prefs.businessName}* - New Order\n")
-            append("Assalam-o-Alaikum ${party.name},\n")
+            append("Assalam-o-Alaikum ${party.name}$codePart,\n")
+            if (party.area.isNotBlank()) append("Area: ${party.area}\n")
             append("Invoice #: ${tx.invoiceNo.ifBlank { "-" }}\n")
             append("Date: ${KhataConstants.formatDate(tx.txDateMs)}\n")
             append("Order Amount: ${KhataConstants.formatRs(tx.amount)}")
@@ -70,6 +72,13 @@ object MessageHelper {
             append("\nTotal Baqaya: *${KhataConstants.formatRs(newBalance)}*")
             if (party.bookingDay in 1..7) {
                 append("\nBooking Day: ${KhataConstants.dayName(party.bookingDay)}")
+            }
+            if (party.supplyDay in 1..7) {
+                append("\nSupply Day: ${KhataConstants.dayName(party.supplyDay)}")
+            }
+            val sDate = tx.supplyDateMs ?: party.supplyDateMs
+            if (sDate != null) {
+                append("\nSupply Date: ${KhataConstants.formatDate(sDate)}")
             }
             append("\nShukriya!")
         }
@@ -93,10 +102,15 @@ object MessageHelper {
         summary: PartySummary,
         recentRows: List<LedgerRow>
     ): String {
+        val p = summary.party
+        val codePart = if (p.customerCode.isNotBlank()) " [${p.customerCode}]" else ""
         return buildString {
             append("*${prefs.businessName}* - Account Ledger\n")
-            append("Party: ${summary.party.name}\n")
-            if (summary.party.area.isNotBlank()) append("Area: ${summary.party.area}\n")
+            append("Party: ${p.name}$codePart\n")
+            if (p.area.isNotBlank()) append("Area: ${p.area}\n")
+            if (p.bookingDay in 1..7) append("Booking Day: ${KhataConstants.dayName(p.bookingDay)}\n")
+            if (p.supplyDay in 1..7) append("Supply Day: ${KhataConstants.dayName(p.supplyDay)}\n")
+            if (p.supplyDateMs != null) append("Supply Date: ${KhataConstants.formatDate(p.supplyDateMs)}\n")
             append("Date: ${KhataConstants.formatDateLong(System.currentTimeMillis())}\n")
             append("-----------------\n")
             append("Total Udhar: ${KhataConstants.formatRs(summary.party.openingBalance + summary.totalOrder)}\n")

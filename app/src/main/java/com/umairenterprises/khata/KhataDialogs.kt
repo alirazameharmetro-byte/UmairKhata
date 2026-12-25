@@ -25,29 +25,69 @@ object KhataDialogs {
         onSaved: (Long) -> Unit,
         onDeleted: (() -> Unit)? = null
     ) {
+        val prefs = AppPrefs(context)
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_party, null)
+        val etCode = view.findViewById<EditText>(R.id.etCustomerCode)
         val etName = view.findViewById<EditText>(R.id.etPartyName)
         val etPhone = view.findViewById<EditText>(R.id.etPartyPhone)
         val etArea = view.findViewById<EditText>(R.id.etPartyArea)
-        val spDay = view.findViewById<Spinner>(R.id.spBookingDay)
+        val spBookingDay = view.findViewById<Spinner>(R.id.spBookingDay)
+        val spSupplyDay = view.findViewById<Spinner>(R.id.spSupplyDay)
+        val tvSupplyDate = view.findViewById<TextView>(R.id.tvSupplyDatePick)
+        val btnClearSupplyDate = view.findViewById<TextView>(R.id.btnClearSupplyDate)
         val etOpening = view.findViewById<EditText>(R.id.etOpeningBalance)
         val etNotes = view.findViewById<EditText>(R.id.etPartyNotes)
 
-        spDay.adapter = ArrayAdapter(
+        val dayAdapter = ArrayAdapter(
             context,
             android.R.layout.simple_spinner_dropdown_item,
             KhataConstants.DAY_LABELS
         )
+        spBookingDay.adapter = dayAdapter
+        spSupplyDay.adapter = dayAdapter
+
+        var selectedSupplyDateMs: Long? = existing?.supplyDateMs
 
         if (existing != null) {
+            etCode.setText(existing.customerCode)
             etName.setText(existing.name)
             etPhone.setText(existing.phone)
             etArea.setText(existing.area)
-            spDay.setSelection(existing.bookingDay.coerceIn(0, 7))
+            spBookingDay.setSelection(existing.bookingDay.coerceIn(0, 7))
+            spSupplyDay.setSelection(existing.supplyDay.coerceIn(0, 7))
             if (existing.openingBalance != 0.0) {
                 etOpening.setText("%.0f".format(existing.openingBalance))
             }
             etNotes.setText(existing.notes)
+        } else {
+            etCode.setText(prefs.previewNextCustomerCode())
+        }
+
+        fun updateSupplyDateText() {
+            tvSupplyDate.text = selectedSupplyDateMs?.let { KhataConstants.formatDate(it) } ?: "Select Date"
+        }
+        updateSupplyDateText()
+
+        tvSupplyDate.setOnClickListener {
+            val cal = Calendar.getInstance().apply {
+                if (selectedSupplyDateMs != null) timeInMillis = selectedSupplyDateMs!!
+            }
+            DatePickerDialog(
+                context,
+                { _, year, month, dayOfMonth ->
+                    cal.set(year, month, dayOfMonth)
+                    selectedSupplyDateMs = cal.timeInMillis
+                    updateSupplyDateText()
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).show()
+        }
+
+        btnClearSupplyDate.setOnClickListener {
+            selectedSupplyDateMs = null
+            updateSupplyDateText()
         }
 
         val builder = AlertDialog.Builder(context)
@@ -78,18 +118,23 @@ object KhataDialogs {
                 etName.error = "Party ka naam likhein"
                 return@setOnClickListener
             }
+            val code = etCode.text.toString().trim()
             val opening = etOpening.text.toString().trim().toDoubleOrNull() ?: 0.0
             val party = Party(
                 id = existing?.id ?: 0,
+                customerCode = code,
                 name = name,
                 phone = etPhone.text.toString().trim(),
                 area = etArea.text.toString().trim(),
-                bookingDay = spDay.selectedItemPosition,
+                bookingDay = spBookingDay.selectedItemPosition,
+                supplyDay = spSupplyDay.selectedItemPosition,
+                supplyDateMs = selectedSupplyDateMs,
                 openingBalance = opening,
                 notes = etNotes.text.toString().trim(),
                 createdAt = existing?.createdAt ?: System.currentTimeMillis()
             )
             val savedId = if (existing == null) {
+                prefs.consumeCustomerCode(code)
                 db.insertParty(party)
             } else {
                 db.updateParty(party)
@@ -126,6 +171,8 @@ object KhataDialogs {
         val etInvoice = view.findViewById<EditText>(R.id.etInvoiceNo)
         val tvDatePick = view.findViewById<TextView>(R.id.tvTxDatePick)
         val etAmount = view.findViewById<EditText>(R.id.etTxAmount)
+        val layoutSupplyDate = view.findViewById<LinearLayout>(R.id.layoutTxSupplyDate)
+        val tvTxSupplyDate = view.findViewById<TextView>(R.id.tvTxSupplyDatePick)
         val layoutMethod = view.findViewById<LinearLayout>(R.id.layoutPaymentMethod)
         val spMethod = view.findViewById<Spinner>(R.id.spPaymentMethod)
         val tvDetailsLabel = view.findViewById<TextView>(R.id.tvDetailsLabel)
@@ -133,20 +180,30 @@ object KhataDialogs {
         val cbSms = view.findViewById<CheckBox>(R.id.cbSendSms)
         val cbWa = view.findViewById<CheckBox>(R.id.cbOpenWhatsApp)
 
-        val partyNames = parties.map { "${it.party.name} (${KhataConstants.formatRs(it.balance)})" }
+        val partyNames = parties.map {
+            val codePrefix = if (it.party.customerCode.isNotBlank()) "[${it.party.customerCode}] " else ""
+            "$codePrefix${it.party.name} (${KhataConstants.formatRs(it.balance)})"
+        }
         spParty.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, partyNames)
 
         val targetPartyId = existingTx?.partyId ?: preselectedPartyId
+        var selectedIdx = 0
         if (targetPartyId != null) {
             val idx = parties.indexOfFirst { it.party.id == targetPartyId }
-            if (idx >= 0) spParty.setSelection(idx)
+            if (idx >= 0) {
+                selectedIdx = idx
+                spParty.setSelection(idx)
+            }
             spParty.isEnabled = false
-            tvPartyLabel.text = "Party: ${parties.getOrNull(idx)?.party?.name ?: ""}"
+            tvPartyLabel.text = "Party: ${parties.getOrNull(selectedIdx)?.party?.name ?: ""}"
         }
+
+        var selectedSupplyDateMs: Long? = existingTx?.supplyDateMs ?: parties.getOrNull(selectedIdx)?.party?.supplyDateMs
 
         if (isOrder) {
             tvInvLabel.text = "Invoice #"
             etInvoice.setText(existingTx?.invoiceNo ?: prefs.previewNextInvoiceNo())
+            layoutSupplyDate.visibility = View.VISIBLE
             layoutMethod.visibility = View.GONE
             tvDetailsLabel.text = "Order Details / Items"
             etDetails.hint = "e.g. 15 carton soap, 10 bag sugar"
@@ -154,11 +211,30 @@ object KhataDialogs {
         } else {
             tvInvLabel.text = "Receipt / Ref #"
             etInvoice.setText(existingTx?.invoiceNo ?: prefs.previewNextReceiptNo())
+            layoutSupplyDate.visibility = View.GONE
             layoutMethod.visibility = View.VISIBLE
             spMethod.adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, PAYMENT_METHODS)
             tvDetailsLabel.text = "Note / Bank / Cheque Ref"
             etDetails.hint = "e.g. Paid at shop, partial vasooli"
             cbSms.isChecked = existingTx == null && prefs.autoSmsOnReceiving
+        }
+
+        tvTxSupplyDate.text = selectedSupplyDateMs?.let { KhataConstants.formatDate(it) } ?: "Select Supply Date (optional)"
+        tvTxSupplyDate.setOnClickListener {
+            val cal = Calendar.getInstance().apply {
+                if (selectedSupplyDateMs != null) timeInMillis = selectedSupplyDateMs!!
+            }
+            DatePickerDialog(
+                context,
+                { _, year, month, dayOfMonth ->
+                    cal.set(year, month, dayOfMonth)
+                    selectedSupplyDateMs = cal.timeInMillis
+                    tvTxSupplyDate.text = KhataConstants.formatDate(selectedSupplyDateMs!!)
+                },
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
+            ).show()
         }
 
         if (existingTx != null) {
@@ -234,6 +310,7 @@ object KhataDialogs {
                 type = type,
                 invoiceNo = invNo,
                 txDateMs = selectedDateMs,
+                supplyDateMs = if (isOrder) selectedSupplyDateMs else null,
                 amount = amount,
                 details = details,
                 paymentMethod = method,
@@ -247,6 +324,11 @@ object KhataDialogs {
             } else {
                 db.updateTransaction(tx)
                 tx
+            }
+
+            // If order specifies a supply date, keep party's latest supply date in sync
+            if (isOrder && selectedSupplyDateMs != null && selectedSupplyDateMs != selectedParty.supplyDateMs) {
+                db.updateParty(selectedParty.copy(supplyDateMs = selectedSupplyDateMs))
             }
 
             val updatedSummary = db.getPartySummaryById(selectedParty.id)

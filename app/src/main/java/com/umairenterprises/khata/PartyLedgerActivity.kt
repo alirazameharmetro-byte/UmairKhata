@@ -159,11 +159,13 @@ class PartyLedgerActivity : AppCompatActivity() {
         }
         currentSummary = summary
         val p = summary.party
-        binding.tvLedPartyName.text = p.name
+        binding.tvLedPartyName.text = if (p.customerCode.isNotBlank()) "[${p.customerCode}] ${p.name}" else p.name
         val meta = listOfNotNull(
             p.area.takeIf { it.isNotBlank() },
-            p.bookingDay.takeIf { it in 1..7 }?.let { "Booking: ${KhataConstants.dayName(it)}" },
-            p.phone.takeIf { it.isNotBlank() }
+            p.phone.takeIf { it.isNotBlank() },
+            p.bookingDay.takeIf { it in 1..7 }?.let { "Book: ${KhataConstants.dayShort(it)}" },
+            p.supplyDay.takeIf { it in 1..7 }?.let { "Supply: ${KhataConstants.dayShort(it)}" },
+            p.supplyDateMs?.let { "Date: ${KhataConstants.formatDate(it)}" }
         ).joinToString(" • ")
         binding.tvLedPartyMeta.text = meta.ifBlank { "No phone / area" }
 
